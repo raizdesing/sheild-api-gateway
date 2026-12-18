@@ -62,11 +62,7 @@ jobs:
       # 5. Build Docker Container
       - name: Build Container
         run: |
-          pwd
-          ls -la
-          test -f Dockerfile
-          ls -lh target/*.jar
-          docker build -t sheild-api-gateway:${{ github.sha }} .
+          docker build --pull --no-cache -t sheild-api-gateway:${{ github.sha }} .
 
       # 6. Aqua Trivy Container Security Scan
       - name: Aqua Security Trivy Scan
