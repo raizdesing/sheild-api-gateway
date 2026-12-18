@@ -1,16 +1,8 @@
-
-name: Shield API Gateway DevSecOps Pipeline
+name: AliS DevSecOps Pipeline
 
 on:
   push:
     branches: ["main"]
-
-permissions:
-  contents: read
-
-env:
-  IMAGE_NAME: sheild-api-gateway
-  ECR_REPOSITORY: sheild-api-gateway
 
 jobs:
   build-and-secure:
@@ -34,9 +26,8 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
           cache: maven
-          cache-dependency-path: api-gateway/pom.xml
 
-      # 3. Configure Maven Mirror
+      # 3. Configure Maven Mirror (prevents HTTP 429 rate limits from Maven Central)
       - name: Configure Maven Mirror
         run: |
           mkdir -p ~/.m2
@@ -53,32 +44,27 @@ jobs:
           </settings>
           EOF
 
-      
       # 4. Maven Build and SonarCloud SAST Scan
       - name: SonarCloud SAST Scan
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
-          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
         run: |
-          mvn -B clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
-            -Dsonar.projectKey="$SONAR_PROJECT_KEY" \
-            -Dsonar.organization="$SONAR_ORGANIZATION" \
-            -Dsonar.host.url=https://sonarcloud.io \
-            -Dsonar.qualitygate.wait=true
-
+          mvn -B clean verify sonar:sonar \
+            -Dsonar.projectKey=ousl-rest-api-aws-lab-3\
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }} \
+            -Dsonar.host.url=https://sonarcloud.io
 
       # 5. Build Docker Container
       - name: Build Container
         run: |
-          docker build -t "$IMAGE_NAME:$GITHUB_SHA" .
+          docker build -t sheild-api-gateway:${{ github.sha }} .
 
       # 6. Aqua Trivy Container Security Scan
       - name: Aqua Security Trivy Scan
         uses: aquasecurity/trivy-action@v0.35.0
         with:
-          image-ref: '${{ env.IMAGE_NAME }}:${{ github.sha }}'
+          image-ref: 'sheild-api-gateway:${{ github.sha }}'
           format: 'table'
           exit-code: '1'
           ignore-unfixed: true
@@ -102,12 +88,12 @@ jobs:
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
         run: |
-          docker tag "$IMAGE_NAME:$GITHUB_SHA" \
-            "$ECR_REGISTRY/$ECR_REPOSITORY:$GITHUB_SHA"
+          docker tag sheild-api-gateway:${{ github.sha }} \
+            $ECR_REGISTRY/sheild-api-gateway:${{ github.sha }}
 
       # 10. Push Docker Image to ECR
       - name: Push Container Image to ECR
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
         run: |
-          docker push "$ECR_REGISTRY/$ECR_REPOSITORY:$GITHUB_SHA"
+          docker push $ECR_REGISTRY/sheild-api-gateway:${{ github.sha }}

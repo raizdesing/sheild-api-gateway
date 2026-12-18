@@ -1,0 +1,44 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: policy-holder-service-route
+              uri: lb://POLICY-HOLDER-SERVICE
+              predicates:
+                - Path=/api/policy-holder/**
+            - id: claim-manager-service-route
+              uri: lb://CLAIM-MANAGER-SERVICE
+              predicates:
+                - Path=/api/claim-manager/**
+            - id: image-uploader-service-route
+              uri: lb://IMAGE-UPLOADER-SERVICE
+              predicates:
+                - Path=/api/image-uploader/**
+            - id: ai-analyzer-service-route
+              uri: lb://AI-ANALYZER-SERVICE
+              predicates:
+                - Path=/api/ai-analyzer/**
+            - id: notification-manager-service-route
+              uri: lb://NOTIFICATION-MANAGER-SERVICE
+              predicates:
+                - Path=/api/notification-manager/**
+
+eureka:
+  client:
+    fetch-registry: true
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway 
+
